@@ -1,10 +1,14 @@
 import { useTranslations } from "next-intl";
 import { usePriceSettings } from "@/app/components/providers/PriceSettingsProvider";
+import useProductStore from "@/zustand/store/productStore";
+import { manualBoxCapacity } from "@/lib/autoBoxes";
 
 export default function TextPart({ quantity, variant }) {
   const t = useTranslations("Modal");
   const tp = useTranslations("Products");
   const tpp = useTranslations("ProductPage");
+  // Свій термобокс уже в кошику — кажемо, що його враховано (lib/autoBoxes).
+  const ownBoxCap = useProductStore((s) => manualBoxCapacity(s.products));
   const settings = usePriceSettings();
   const isDryIce = variant === "dryIce";
   // Табличка тарифів будується з Price Settings (Sanity → fallback константи),
@@ -45,7 +49,9 @@ export default function TextPart({ quantity, variant }) {
             {t("priceAny", { price: tiers[0].price })}
           </p>
           <p className="mb-4 font-e-ukraine font-thin text-[#686466] leading-normal not-italic text-[12px]">
-            {tpp("boxAutoNote")}
+            {ownBoxCap > 0
+              ? tpp("boxAutoNoteHasBox", { cap: ownBoxCap })
+              : tpp("boxAutoNote")}
           </p>
         </>
       )}

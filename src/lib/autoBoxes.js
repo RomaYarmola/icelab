@@ -15,11 +15,13 @@
 // Місткість бокса, кг льоду.
 export const BOX_SIZES = [15, 30];
 
-// Товари каталогу, у яких бокс уже в комплекті (бокс з льодом, набір для
-// свята), — під них окремий бокс не потрібен.
-const INCLUDES_BOX = /korobka|nabir/;
+// Бокс із льодом (korobka-*) і набір для свята (nabir-*) уже мають бокс у
+// комплекті: під ICE_SLUG вони не підпадають, тож окремий бокс не потрібен.
 const BOX_ONLY = /termoboks/;
 const DRY_ICE_SLUG = /^sukhyi-lid-.*?(\d+)kg$/;
+// Лід, який треба пакувати в бокс: сухий (і харчовий, якщо з'явиться в
+// каталозі). Решта товарів (апарат для чистки тощо) має вагу, але це не лід.
+const ICE_SLUG = /^(sukhyi|harchovyi|kharchovyi)-lid-/;
 
 /** Вага сухого льоду в кошику, яку треба упакувати в бокси (кг). */
 export function dryIceKg(products = []) {
@@ -32,7 +34,7 @@ export function dryIceKg(products = []) {
       kg += qty;
     } else if (p.type === "catalog") {
       const slug = p.slug || "";
-      if (INCLUDES_BOX.test(slug) || BOX_ONLY.test(slug)) continue;
+      if (!ICE_SLUG.test(slug)) continue;
       const weight = Number(p.weight) || Number(DRY_ICE_SLUG.exec(slug)?.[1]) || 0;
       kg += weight * qty;
     }
