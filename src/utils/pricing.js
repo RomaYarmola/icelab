@@ -20,7 +20,13 @@ export const getDryIcePrice = (quantity, tiers = DRY_ICE_PRICING) => {
     (range) => quantity >= range.min && quantity <= range.max
   );
 
-  return pricing ? pricing.price : 60;
+  if (pricing) return pricing.price;
+  // Поза діапазонами (напр. більше за максимум сітки) — ціна найближчого
+  // діапазону, а не захардкоджене число, яке розходиться з налаштуваннями.
+  const sorted = [...list].sort((a, b) => a.min - b.min);
+  return quantity < sorted[0].min
+    ? sorted[0].price
+    : sorted[sorted.length - 1].price;
 };
 
 export const calculateTotalPrice = (

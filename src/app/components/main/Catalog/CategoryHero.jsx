@@ -29,6 +29,10 @@ export default function CategoryHero({ hero, settings, labels, context }) {
   const min = tiers.length ? Math.min(...tiers.map((t) => t.price)) : null;
   const base = tiers.length ? tiers[0].price : null;
   const maxTier = tiers.length ? tiers[tiers.length - 1].max : null;
+  const wholesale = settings.wholesale?.price ?? "";
+  const tons = settings.wholesale?.minMonthlyKg
+    ? settings.wholesale.minMonthlyKg / 1000
+    : 1;
   const sizes = (settings.granuleSizes || [])
     .map((s) => String(s).replace(/\s*мм\s*/i, ""))
     .filter(Boolean)
@@ -36,7 +40,7 @@ export default function CategoryHero({ hero, settings, labels, context }) {
     .join(", ");
   const fill = (s) =>
     String(s || "").replace(/\{(\w+)\}/g, (_, k) =>
-      ({ min, base, sizes, max: maxTier }[k] ?? "")
+      ({ min, base, sizes, max: maxTier, tons, wholesale }[k] ?? "")
     );
 
   return (
@@ -94,7 +98,7 @@ export default function CategoryHero({ hero, settings, labels, context }) {
                   {fill(labels.over)}
                 </dt>
                 <dd className="not-italic font-e-ukraine text-[15px] text-white">
-                  {labels.negotiable}
+                  {fill(labels.negotiable)}
                 </dd>
               </div>
             </dl>

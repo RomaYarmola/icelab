@@ -76,6 +76,8 @@ export default function AddToCartControl({ product, variant = "card" }) {
       size: "",
       price: product.price,
       unit: product.unit,
+      // Вага фасування — щоб кошик сам порахував, скільки боксів потрібно.
+      weight: product.weight,
       quantity: 1,
       totalPrice: product.price.toFixed(0),
     });
@@ -127,7 +129,10 @@ export default function AddToCartControl({ product, variant = "card" }) {
     onDark ? "hover:bg-white/20" : "hover:bg-commonBlue/10"
   }`;
 
-  return (
+  // На сторінці сухого льоду під кнопкою пояснюємо, що бокс додасться сам
+  // (сухий лід без термобокса не відправляємо) і що бокс можна орендувати.
+  const isDryIce = /^sukhyi-lid-/.test(product.slug || "");
+  const control = (
     // Фіксована висота, щоб при зміні кнопка↔лічильник контент не «скакав».
     <div
       ref={wrapRef}
@@ -195,6 +200,16 @@ export default function AddToCartControl({ product, variant = "card" }) {
           }}
         />
       )}
+    </div>
+  );
+
+  if (variant !== "page" || !isDryIce) return control;
+  return (
+    <div className="flex flex-col gap-2">
+      {control}
+      <p className="max-w-[240px] font-e-ukraine not-italic font-thin text-[12px] leading-snug text-commonBlue/80">
+        {t("boxAutoNote")}
+      </p>
     </div>
   );
 }

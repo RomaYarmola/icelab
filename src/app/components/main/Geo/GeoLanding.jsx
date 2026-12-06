@@ -80,6 +80,8 @@ export default async function GeoLanding({ slug, locale }) {
     box: L.pricesBox,
     boxUnit: L.pricesBoxUnit,
     kgUnit: L.pricesKgUnit,
+    rental: L.pricesRental,
+    rentalUnit: L.pricesRentalUnit,
   };
 
   // Чипи-факти першого екрана. Усі значення виводяться з наявних даних
@@ -270,6 +272,8 @@ export default async function GeoLanding({ slug, locale }) {
           <PriceTiersTable
             tiers={settings.dryIceTiers}
             boxes={settings.boxPrices}
+            wholesale={settings.wholesale}
+            rental={settings.boxRental}
             labels={priceLabels}
             caption={fill(L.pricesTitle, { cityIn: c.cityIn })}
           />

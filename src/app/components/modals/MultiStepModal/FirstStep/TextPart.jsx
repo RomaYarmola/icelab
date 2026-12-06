@@ -4,6 +4,7 @@ import { usePriceSettings } from "@/app/components/providers/PriceSettingsProvid
 export default function TextPart({ quantity, variant }) {
   const t = useTranslations("Modal");
   const tp = useTranslations("Products");
+  const tpp = useTranslations("ProductPage");
   const settings = usePriceSettings();
   const isDryIce = variant === "dryIce";
   // Табличка тарифів будується з Price Settings (Sanity → fallback константи),
@@ -38,7 +39,17 @@ export default function TextPart({ quantity, variant }) {
           t("iceBoxDescription")
         )}
       </p>
-      {isDryIce && (
+      {isDryIce && tiers.length === 1 && (
+        <>
+          <p className="main-title-gradient font-bold font-e-ukraine mb-2">
+            {t("priceAny", { price: tiers[0].price })}
+          </p>
+          <p className="mb-4 font-e-ukraine font-thin text-[#686466] leading-normal not-italic text-[12px]">
+            {tpp("boxAutoNote")}
+          </p>
+        </>
+      )}
+      {isDryIce && tiers.length > 1 && (
         <div className="flex flex-col xs:flex-row xs:gap-8 main-title-gradient font-bold font-e-ukraine mb-4">
           {columns.map((col, i) => (
             <div key={i}>

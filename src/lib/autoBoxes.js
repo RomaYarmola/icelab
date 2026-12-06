@@ -1,0 +1,129 @@
+// Автоматичні термобокси в кошику.
+//
+// Сухий лід без термобокса не відправляємо, тож сайт сам додає в кошик
+// стільки боксів, скільки потрібно під вагу льоду. Рядки боксів живуть у
+// тому ж масиві products, що й товари (позначка auto: true), — тому
+// оформлення, повідомлення в Telegram і Google Таблиця бачать їх без змін.
+//
+// Режими (boxMode у сторі):
+//   rent — оренда: rent грн + deposit грн застави за кожен бокс (типово);
+//   buy  — покупка бокса за ціною з Price Settings;
+//   own  — свій бокс клієнта: ownOption "ship" (надішле нам) або "pickup"
+//          (приїде на самовивіз зі своїм боксом). Рядок із ціною 0, щоб
+//          менеджер бачив це в замовленні.
+
+// Місткість бокса, кг льоду.
+export const BOX_SIZES = [15, 30];
+
+// Товари каталогу, у яких бокс уже в комплекті (бокс з льодом, набір для
+// свята), — під них окремий бокс не потрібен.
+const INCLUDES_BOX = /korobka|nabir/;
+const BOX_ONLY = /termoboks/;
+const DRY_ICE_SLUG = /^sukhyi-lid-.*?(\d+)kg$/;
+
+/** Вага сухого льоду в кошику, яку треба упакувати в бокси (кг). */
+export function dryIceKg(products = []) {
+  let kg = 0;
+  for (const p of products) {
+    if (p.auto) continue;
+    const qty = Number(p.quantity) || 0;
+    if (p.iceVariantEnglish === "dryIce") {
+      // Калькулятор головної: quantity — це кілограми.
+      kg += qty;
+    } else if (p.type === "catalog") {
+      const slug = p.slug || "";
+      if (INCLUDES_BOX.test(slug) || BOX_ONLY.test(slug)) continue;
+      const weight = Number(p.weight) || Number(DRY_ICE_SLUG.exec(slug)?.[1]) || 0;
+      kg += weight * qty;
+    }
+  }
+  return kg;
+}
+
+/** Місткість боксів, які клієнт додав у кошик сам (кг). */
+export function manualBoxCapacity(products = []) {
+  let kg = 0;
+  for (const p of products) {
+    if (p.auto) continue;
+    const qty = Number(p.quantity) || 0;
+    if (p.iceVariantEnglish === "iceBox") {
+      kg += (parseInt(p.size, 10) || 0) * qty;
+    } else if (p.type === "catalog" && BOX_ONLY.test(p.slug || "")) {
+      kg += (Number(p.weight) || parseInt(/(\d+)kg/.exec(p.slug)?.[1], 10) || 0) * qty;
+    }
+  }
+  return kg;
+}
+
+/**
+ * Скільки боксів якого розміру потрібно під kg льоду.
+ * До 15 кг — один бокс на 15 кг; далі по боксу на 30 кг, залишок до 15 кг
+ * — у бокс на 15 кг. Напр. 50 кг → 2 × 30, 45 кг → 30 + 15.
+ */
+export function planBoxes(kg) {
+  if (!(kg > 0)) return [];
+  if (kg <= 15) return [{ size: 15, count: 1 }];
+  let big = Math.floor(kg / 30);
+  const rest = kg - big * 30;
+  let small = 0;
+  if (rest > 15) big += 1;
+  else if (rest > 0) small = 1;
+  return [
+    big > 0 && { size: 30, count: big },
+    small > 0 && { size: 15, count: small },
+  ].filter(Boolean);
+}
+
+/** Рядки автоматичних боксів для поточного кошика. */
+export function buildAutoBoxLines(products, { mode = "rent", ownOption = null, config }) {
+  const need = Math.max(0, dryIceKg(products) - manualBoxCapacity(products));
+  const plan = planBoxes(need);
+  if (!plan.length) return [];
+
+  const rental = config?.boxRental || { rent: 200, deposit: 300 };
+  const boxPrice = (size) =>
+    Number((config?.boxPrices || []).find((b) => Number(b.size) === size)?.price) || 0;
+
+  if (mode === "own") {
+    const count = plan.reduce((a, b) => a + b.count, 0);
+    return [
+      {
+        auto: true,
+        type: "autoBox",
+        boxMode: "own",
+        ownOption,
+        iceVariantEnglish: "autoBox",
+        iceVariant:
+          ownOption === "pickup"
+            ? "Без бокса IceLab: самовивіз зі своїм боксом"
+            : "Без бокса IceLab: клієнт надішле свій термобокс",
+        size: plan.map((b) => `${b.count} × ${b.size} кг`).join(" + "),
+        boxCount: count,
+        quantity: count,
+        totalPrice: "0",
+      },
+    ];
+  }
+
+  return plan.map(({ size, count }) => {
+    const unit = mode === "buy" ? boxPrice(size) : rental.rent + rental.deposit;
+    return {
+      auto: true,
+      type: "autoBox",
+      boxMode: mode,
+      boxSize: size,
+      iceVariantEnglish: "autoBox",
+      // Назва йде в Telegram і таблицю, тому повна, з умовами оренди.
+      iceVariant:
+        mode === "buy"
+          ? `Термобокс ${size} кг (покупка)`
+          : `Термобокс ${size} кг, оренда ${rental.rent} грн + застава ${rental.deposit} грн`,
+      size: `${size} кг`,
+      quantity: count,
+      unitPrice: unit,
+      rent: mode === "rent" ? rental.rent : undefined,
+      deposit: mode === "rent" ? rental.deposit : undefined,
+      totalPrice: String(unit * count),
+    };
+  });
+}

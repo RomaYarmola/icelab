@@ -41,7 +41,9 @@ export const PRICE_SETTINGS_QUERY = `*[_type == "priceSettings"][0]{
   dryIceRange,
   granuleSizes,
   catalogWeights,
-  boxPrices[]{size, price}
+  boxPrices[]{size, price},
+  boxRental{rent, deposit},
+  wholesale{price, minMonthlyKg}
 }`;
 
 // Body з розкриттям внутрішніх посилань (тип + slug цілі).

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import BasketCard from "../../common/BasketCard";
-import BoxUpsell from "./BoxUpsell";
+import AutoBoxPanel from "./AutoBoxPanel";
 import GradientButton from "../../common/GradientButton";
 import { withLoader } from "@/helpers/withLoader";
 import { formatPrice } from "@/utils/pricing";
@@ -40,7 +40,9 @@ function Basket() {
           </div>
         ) : (
           <ul className="text-commonBlue">
-            {products.map((product, index) => (
+            {/* Автоматичні бокси — окремим блоком нижче (AutoBoxPanel).
+                Індекс беремо з повного масиву: стор видаляє за ним. */}
+            {products.map((product, index) => product.auto ? null : (
               <BasketCard
                 key={index}
                 basket
@@ -63,7 +65,7 @@ function Basket() {
           </ul>
         )}
       </div>
-      {products.length !== 0 && <BoxUpsell />}
+      {products.length !== 0 && <AutoBoxPanel />}
       {products.length !== 0 && (
         <div className="mb-20 md:mb-[147px] px-5 l:px-16 py-6 l:py-12 rounded-xl basket-bg w-full flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-10">
           {/* Підпис може переноситись, сума — ніколи: раніше «6 300 грн»

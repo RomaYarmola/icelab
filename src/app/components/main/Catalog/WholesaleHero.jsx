@@ -17,21 +17,26 @@ import {
 // пороги, договір, два виробництва, графік — і не повторює роздрібну
 // категорію (див. docs/SEO-DEMAND-MAP-2026-09.md, 5.6).
 //
-// ЦІНИ — з Price Settings (ті самі, що рахують кошик). Роздрібний поріг
-// (перший рядок тарифу) тут не показуємо: оптові ціни — це решта рядків.
-// До 17.09 сторінка писала «від 100 кг / від 300 кг», а кошик рахував
-// 60 грн/кг уже від 31 кг — текст розходився з реальною ціною.
+// ЦІНИ — з Price Settings (ті самі, що рахують кошик). З 23.11.2026 сітки
+// немає: разове замовлення будь-якого обсягу — одна ціна (перший рядок
+// тарифу), опт — лише за договором від wholesale.minMonthlyKg на місяць.
 export default function WholesaleHero({ t, settings, context }) {
-  const all = mergeTiers(settings.dryIceTiers);
-  const opt = all.length > 1 ? all.slice(1) : all;
-  const maxTier = all.length ? all[all.length - 1].max : null;
-  const rows = opt
-    .map((r) => t.heroRow.replace("{price}", r.price).replace("{max}", r.max))
-    .join(", ");
+  const retail = mergeTiers(settings.dryIceTiers)[0]?.price ?? null;
+  const wholesale = settings.wholesale?.price ?? null;
+  const tons = settings.wholesale?.minMonthlyKg
+    ? settings.wholesale.minMonthlyKg / 1000
+    : 1;
   const lead = String(t.heroLead)
-    .replace("{from}", opt.length ? opt[0].min : "")
-    .replace("{rows}", rows)
-    .replace("{max}", maxTier ?? "");
+    .replace("{wholesale}", wholesale ?? "")
+    .replace("{tons}", tons)
+    .replace("{retail}", retail ?? "");
+  const rows = [
+    retail != null && { label: t.heroRowRetail, value: `${retail} ${t.kgUnit}` },
+    wholesale != null && {
+      label: t.heroRowWholesale.replace("{tons}", tons),
+      value: t.heroWholesalePrice.replace("{price}", wholesale),
+    },
+  ].filter(Boolean);
 
   return (
     <section className={`${PLATE} px-6 py-9 md:px-12 md:py-12 mb-14`}>
@@ -59,30 +64,22 @@ export default function WholesaleHero({ t, settings, context }) {
           </div>
         </div>
 
-        {opt.length > 0 && (
+        {rows.length > 0 && (
           <aside className={`${GLASS} isolate p-6 md:p-7`}>
             <h2 className="not-italic font-e-ukraine font-medium text-[17px] md:text-[18px] text-white">
               {t.heroPriceTitle}
             </h2>
             <dl className="mt-4 flex flex-col gap-3">
-              {opt.map((r) => (
-                <div key={r.min} className="flex items-baseline justify-between gap-4">
+              {rows.map((r) => (
+                <div key={r.label} className="flex items-baseline justify-between gap-4">
                   <dt className="not-italic font-e-ukraine font-thin text-[15px] text-[rgba(216,236,248,0.6)]">
-                    {r.min}–{r.max} {t.kg}
+                    {r.label}
                   </dt>
-                  <dd className="not-italic font-e-ukraine text-[17px] text-white">
-                    {r.price} {t.kgUnit}
+                  <dd className="not-italic font-e-ukraine text-[17px] text-white text-right whitespace-nowrap">
+                    {r.value}
                   </dd>
                 </div>
               ))}
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="not-italic font-e-ukraine font-thin text-[15px] text-[rgba(216,236,248,0.6)]">
-                  {t.heroOver.replace("{max}", maxTier ?? "")}
-                </dt>
-                <dd className="not-italic font-e-ukraine text-[15px] text-white text-right">
-                  {t.heroNegotiable}
-                </dd>
-              </div>
             </dl>
             <div className={`${HAIRLINE} my-5`} />
             <p className="not-italic font-e-ukraine font-thin text-[14px] leading-relaxed text-[rgba(216,236,248,0.6)]">
