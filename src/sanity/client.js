@@ -38,10 +38,15 @@ const SANITY_TAG = "sanity";
 
 // Безпечний fetch: якщо Sanity не налаштований або сталася помилка —
 // повертає fallback замість того, щоб зламати рендер сторінки.
+// Кешовані читання (теги "sanity") — повз API CDN Sanity. Вебхук публікації
+// скидає кеш миттєво, і якби сторінка перебудовувалась з apicdn, вона могла
+// взяти ще стару версію документа й закешувати її на 6 год (так було 06.12.2026:
+// після зміни цін набір для свята й статті лишились зі старими цифрами).
+// Кеш Next і так тримає ці відповіді, тож навантаження на API не росте.
 export async function sanityFetch(query, params = {}, fallback = null) {
-  if (!sanityClient) return fallback;
+  if (!sanityClientFresh) return fallback;
   try {
-    return await sanityClient.fetch(query, params, {
+    return await sanityClientFresh.fetch(query, params, {
       next: { tags: [SANITY_TAG] },
     });
   } catch (error) {
