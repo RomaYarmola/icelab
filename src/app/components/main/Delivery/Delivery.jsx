@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Container from "@/utils/Container";
@@ -55,6 +55,13 @@ function Delivery() {
   const [isPickup, setIsPickup] = useState(false);
 
   const handlePickupChange = () => setIsPickup(!isPickup);
+  // Клієнт прибрав наш бокс, бо приїде на самовивіз зі своїм, — одразу
+  // вмикаємо самовивіз (після гідратації, щоб не розійтися з SSR).
+  const ownOption = useProductStore((state) => state.ownOption);
+  const boxMode = useProductStore((state) => state.boxMode);
+  useEffect(() => {
+    if (boxMode === "own" && ownOption === "pickup") setIsPickup(true);
+  }, [boxMode, ownOption]);
 
   const handleSubmit = () => {
     const errors = {

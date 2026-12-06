@@ -80,8 +80,10 @@ export default async function CategoryPage({ params }) {
     headVolume: tc("pricesHeadVolume"),
     headPrice: tc("pricesHeadPrice"),
     over: tc.raw("pricesOver"),
-    negotiable: tc("pricesNegotiable"),
+    negotiable: tc.raw("pricesNegotiable"),
     box: tc.raw("pricesBox"),
+    rental: tc.raw("pricesRental"),
+    rentalUnit: tc("pricesRentalUnit"),
     boxUnit: tc("pricesBoxUnit"),
     kgUnit: tc("pricesKgUnit"),
   };
@@ -113,7 +115,7 @@ export default async function CategoryPage({ params }) {
             kg: "кг",
             kgUnit: tc("pricesKgUnit"),
             over: tc.raw("pricesOver"),
-            negotiable: tc("pricesNegotiable"),
+            negotiable: tc.raw("pricesNegotiable"),
           }}
         />
       )}
@@ -198,6 +200,8 @@ export default async function CategoryPage({ params }) {
           <PriceTiersTable
             tiers={settings.dryIceTiers}
             boxes={settings.boxPrices}
+            wholesale={settings.wholesale}
+            rental={settings.boxRental}
             labels={priceLabels}
             caption={tc("pricesTitle")}
           />

@@ -6,11 +6,17 @@ import { formatPrice } from "@/utils/pricing";
 // налаштування, що рахують ціну в кошику, тож таблиця не розійдеться з
 // картками. Використовується на гео-лендингах і в категорії «Сухий лід».
 //
-// labels: { headVolume, headPrice, over, negotiable, box, boxUnit, kgUnit }
-// (рядки з {max} / {size} — підставляються тут).
+// labels: { headVolume, headPrice, over, negotiable, box, boxUnit, kgUnit,
+// rental, rentalUnit } (рядки з {max} / {size} / {tons} / {wholesale} /
+// {deposit} — підставляються тут).
+//
+// З 23.11.2026 сітки немає: один рядок роздрібної ціни, рядок опту за
+// договором (wholesale) і оренда бокса (rental) поруч із покупкою.
 export default function PriceTiersTable({
   tiers = [],
   boxes = [],
+  wholesale = null,
+  rental = null,
   labels,
   caption,
   className = "",
@@ -18,6 +24,7 @@ export default function PriceTiersTable({
   const merged = mergeTiers(tiers);
   if (!merged.length) return null;
   const maxTier = merged[merged.length - 1].max;
+  const tons = wholesale?.minMonthlyKg ? wholesale.minMonthlyKg / 1000 : 1;
   const fill = (s, vars) =>
     String(s || "").replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 
@@ -50,10 +57,10 @@ export default function PriceTiersTable({
           ))}
           <tr className="border-t border-commonBlue/10">
             <td className={`${cell} font-thin text-black/80`}>
-              {fill(labels.over, { max: maxTier })}
+              {fill(labels.over, { max: maxTier, tons })}
             </td>
             <td className={`${cell} font-medium text-black`}>
-              {labels.negotiable}
+              {fill(labels.negotiable, { wholesale: wholesale?.price ?? "" })}
             </td>
           </tr>
           {boxes.map((b) => (
@@ -66,6 +73,16 @@ export default function PriceTiersTable({
               </td>
             </tr>
           ))}
+          {rental && labels.rental && (
+            <tr className="border-t border-commonBlue/10">
+              <td className={`${cell} font-thin text-black/80`}>
+                {fill(labels.rental, { deposit: rental.deposit })}
+              </td>
+              <td className={`${cell} font-medium text-black`}>
+                {formatPrice(rental.rent)} {labels.rentalUnit}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

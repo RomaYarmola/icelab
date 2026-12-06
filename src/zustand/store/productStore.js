@@ -2,11 +2,35 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { calculateTotalPrice } from "@/utils/pricing";
 import { track } from "@/utils/analytics";
+import { buildAutoBoxLines } from "@/lib/autoBoxes";
+import { getFallbackPriceSettings } from "@/lib/priceSettings";
+
+// Після кожної зміни кошика перебудовуємо автоматичні бокси (lib/autoBoxes):
+// ручні товари лишаються як є, auto-рядки рахуються заново під вагу льоду.
+const withAutoBoxes = (state, products) => {
+  const manual = products.filter((p) => !p.auto);
+  const auto = buildAutoBoxLines(manual, {
+    mode: state.boxMode,
+    ownOption: state.ownOption,
+    config: state.boxConfig,
+  });
+  return [...manual, ...auto];
+};
 
 const useProductStore = create(
   persist(
     (set) => ({
       products: [],
+
+      // rent | buy | own — див. lib/autoBoxes.
+      boxMode: "rent",
+      // ship | pickup — лише для boxMode "own".
+      ownOption: null,
+      // Ціни боксів і оренди з Price Settings (оновлює AutoBoxSync).
+      boxConfig: (() => {
+        const fb = getFallbackPriceSettings();
+        return { boxPrices: fb.boxPrices, boxRental: fb.boxRental };
+      })(),
 
       addProductToCart: (product) => {
         // Конверсія «додав у кошик» — тут, а не в кожній кнопці: так її не
@@ -21,16 +45,20 @@ const useProductStore = create(
           },
           { tags: { cart_item: product.slug || product.iceVariantEnglish } }
         );
-        set((state) => ({ products: [...state.products, product] }));
+        set((state) => ({
+          products: withAutoBoxes(state, [...state.products, product]),
+        }));
       },
 
-      clearProducts: () => set({ products: [] }),
+      // Після оформлення замовлення — і бокс знову типовий (оренда).
+      clearProducts: () =>
+        set({ products: [], boxMode: "rent", ownOption: null }),
 
       updateProductQuantity: (index, quantity) =>
         set((state) => {
           const updatedProducts = [...state.products];
           const product = updatedProducts[index];
-          if (product) {
+          if (product && !product.auto) {
             product.quantity = quantity;
 
             if (product.type === "catalog") {
@@ -49,17 +77,40 @@ const useProductStore = create(
               );
             }
           }
-          return { products: updatedProducts };
+          return { products: withAutoBoxes(state, updatedProducts) };
         }),
 
       deleteProduct: (index) =>
+        set((state) => ({
+          products: withAutoBoxes(
+            state,
+            state.products.filter((_, i) => i !== index)
+          ),
+        })),
+
+      // Оренда / покупка / свій бокс. Для "own" потрібен ownOption.
+      setBoxMode: (boxMode, ownOption = null) =>
         set((state) => {
-          const updatedProducts = state.products.filter((_, i) => i !== index);
-          return { products: updatedProducts };
+          const next = { ...state, boxMode, ownOption };
+          return {
+            boxMode,
+            ownOption,
+            products: withAutoBoxes(next, state.products),
+          };
+        }),
+
+      setBoxConfig: (boxConfig) =>
+        set((state) => {
+          const next = { ...state, boxConfig };
+          return { boxConfig, products: withAutoBoxes(next, state.products) };
         }),
     }),
     {
       name: "product-storage",
+      // Кошики, збережені до появи автобоксів, теж отримують бокси.
+      onRehydrateStorage: () => (state) => {
+        state?.setBoxConfig?.(state.boxConfig);
+      },
     }
   )
 );

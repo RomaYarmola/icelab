@@ -5,6 +5,7 @@ import GradientButton from "../../common/GradientButton";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
+import AutoBoxPanel from "../Basket/AutoBoxPanel";
 
 export default function Order({ handleSubmit, products, totalValue, variant }) {
   // Використовуємо namespace Basket (Order дублював empty/total/submit). (P2-6)
@@ -27,7 +28,7 @@ export default function Order({ handleSubmit, products, totalValue, variant }) {
         <>
           {" "}
           <ul className="text-commonBlue">
-            {products.map((product, index) => (
+            {products.map((product, index) => product.auto ? null : (
               <BasketCard
                 key={index}
                 type={product.type}
@@ -47,6 +48,7 @@ export default function Order({ handleSubmit, products, totalValue, variant }) {
               />
             ))}
           </ul>
+          <AutoBoxPanel compact />
           <div className="flex gap-4 justify-between items-center mt-[14px] mb-5">
             <p className="text-[16px] font-semibold font-e-ukraine not-italic">
               {t("total")}

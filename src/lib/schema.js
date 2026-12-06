@@ -205,7 +205,7 @@ export function localBusinessSchema({
     ],
     // Ціновий діапазон і валюта — те, що показується в картці й підхоплюється
     // AI-відповідями на запити «скільки коштує ... у <місті>».
-    priceRange: "55–75 UAH/kg",
+    priceRange: "60–80 UAH/kg",
     currenciesAccepted: "UAH",
     paymentAccepted: "Cash, Credit Card, Bank transfer",
     image: images?.length ? images.map((u) => abs(u)) : abs("/og-icelab.jpg"),

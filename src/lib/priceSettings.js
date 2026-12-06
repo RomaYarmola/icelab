@@ -9,6 +9,8 @@ import {
   PRICE_PER_15,
   PRICE_PER_30,
   CATALOG_DRY_ICE_WEIGHTS,
+  BOX_RENTAL,
+  WHOLESALE,
 } from "@/app/constants/constants";
 import { data as homeProducts } from "@/app/components/main/Home/Products.jsx/data";
 
@@ -24,6 +26,8 @@ export function getFallbackPriceSettings() {
       { size: 15, price: PRICE_PER_15 },
       { size: 30, price: PRICE_PER_30 },
     ],
+    boxRental: BOX_RENTAL,
+    wholesale: WHOLESALE,
   };
 }
 
@@ -40,6 +44,21 @@ export async function getPriceSettings() {
       ? s.catalogWeights
       : fb.catalogWeights,
     boxPrices: s.boxPrices?.length ? s.boxPrices : fb.boxPrices,
+    // Поле частково заповнене — бракуюче береться з fallback.
+    boxRental: {
+      rent: Number(s.boxRental?.rent) > 0 ? Number(s.boxRental.rent) : fb.boxRental.rent,
+      deposit:
+        Number(s.boxRental?.deposit) >= 0 && s.boxRental?.deposit != null
+          ? Number(s.boxRental.deposit)
+          : fb.boxRental.deposit,
+    },
+    wholesale: {
+      price: Number(s.wholesale?.price) > 0 ? Number(s.wholesale.price) : fb.wholesale.price,
+      minMonthlyKg:
+        Number(s.wholesale?.minMonthlyKg) > 0
+          ? Number(s.wholesale.minMonthlyKg)
+          : fb.wholesale.minMonthlyKg,
+    },
   };
 }
 
