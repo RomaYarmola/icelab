@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { getPriceSettings } from "@/lib/priceSettings";
+import { mergeTiers } from "@/lib/featured";
 import NoCompromises from "../components/common/NoCompromises/NoCompromises";
 import About from "../components/main/Home/About/About";
 import Faq from "../components/main/Home/Faq/Faq";
@@ -15,13 +17,48 @@ import Reviews from "../components/main/Home/Reviews/Reviews";
 export const revalidate = 21600; // 6 год: ліміт ISR Writes на Hobby; зміни з Sanity приходять вебхуком
 
 // Метадані головної — з неймспейсу Meta (для кожної мови окремо).
+//
+// Опис головної несе ціну (роздріб і опт), бо в грудні 2026 головна стоїть
+// на 2–5 місці за «сухий лід (купити)», а CTR упав з ~7 % до ~4 %: у сніпеті
+// не було жодної причини клікнути саме сюди. Ціни беремо з Price Settings
+// (Sanity) — тим самим джерелом, що й кошик, тому опис не застаріє, коли
+// тариф зміниться. Логіку цін тут не чіпаємо, лише читаємо.
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Meta" });
+  const settings = await getPriceSettings();
+  const retail = Math.min(
+    ...mergeTiers(settings.dryIceTiers).map((tier) => tier.price)
+  );
+  const wholesale = settings.wholesale?.price;
+  const description =
+    Number.isFinite(retail) && Number(wholesale) > 0
+      ? t("homeDescription", { retail, wholesale })
+      : t("description");
+  const url = locale === routing.defaultLocale ? "/" : `/${locale}`;
 
   return {
     title: t("title"),
-    description: t("description"),
+    description,
+    // OG/Twitter перевизначаємо цілком: Next не зливає вкладені об'єкти з
+    // layout, а без цього в прев'ю лишився б старий опис без ціни.
+    openGraph: {
+      type: "website",
+      siteName: "IceLab",
+      locale: locale === "ru" ? "ru_RU" : "uk_UA",
+      url,
+      title: t("title"),
+      description,
+      images: [
+        { url: "/og-icelab.jpg", width: 600, height: 600, alt: "IceLab" },
+      ],
+    },
+    twitter: {
+      card: "summary",
+      title: t("title"),
+      description,
+      images: ["/og-icelab.jpg"],
+    },
     alternates: {
       canonical: locale === routing.defaultLocale ? "/" : `/${locale}`,
       languages: { uk: "/", ru: "/ru", "x-default": "/" },
