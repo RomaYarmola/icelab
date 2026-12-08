@@ -1,10 +1,13 @@
 // Заявка з сайту → Telegram (основний канал) + Google Таблиця (дубль).
+// Замовлення додатково йдуть у CRM (див. lib/crm.js).
 //
 // Порядок і відповідальність жорсткі: спочатку Telegram, і саме його результат
 // визначає відповідь клієнту. Запис у таблицю відбувається ПІСЛЯ успішної
 // відправки, у власному try/catch і з таймаутом — щоб недоступний Google
 // не міг ані зламати бота, ані підвісити форму.
 
+import { after } from "next/server";
+import { sendOrderToCrm } from "@/lib/crm";
 import { appendLeadRow } from "@/lib/googleSheets";
 import { buildLeadRow } from "@/lib/leadRow";
 
@@ -42,6 +45,9 @@ export async function POST(req) {
     if (!telegramResponse.ok) {
       throw new Error(telegramData.description || "Failed to send message");
     }
+
+    // Замовлення — ще й у CRM, уже після відповіді: покупець на CRM не чекає.
+    after(() => sendOrderToCrm(message, lead));
 
     // Дубль у таблицю. `lead` — необов'язковий: якщо форма його не надіслала,
     // поведінка рівно така, як була до інтеграції.

@@ -13,6 +13,7 @@ import {
 } from "@/helpers/validation";
 import { track, trackLead } from "@/utils/analytics";
 import { sendMessage } from "@/utils/sendMessage";
+import { boxInfoOfLine, iceKgOfLine } from "@/lib/autoBoxes";
 import useProductStore from "@/zustand/store/productStore";
 import { withLoader } from "@/helpers/withLoader";
 
@@ -134,11 +135,22 @@ function Delivery() {
           ? "Самовивіз"
           : [formData.city, formData.address].filter(Boolean).join(", "),
         total: totalValue,
+        // Для CRM: без самовивозу форма завжди просить відділення Нової Пошти.
+        byNovaPoshta: !isPickup,
         items: products.map((product) => ({
           title: [product.iceVariant, product.size].filter(Boolean).join(", "),
           quantity: product.quantity,
           unit: product.iceVariantEnglish === "dryIce" ? "кг" : "шт",
           price: product.totalPrice,
+          // Для CRM: скільки це кілограмів льоду (у кошику каталогу — упаковки)
+          // і що це за бокс.
+          iceKg: iceKgOfLine(product) || undefined,
+          box: boxInfoOfLine(product),
+          // Для CRM: назву з позицій бачить цех, тому оренда бокса без цін.
+          crmTitle:
+            product.boxMode === "rent"
+              ? `Термобокс ${product.boxSize} кг (оренда)`
+              : undefined,
         })),
       });
       // Замовлення з кошика: і «покупка», і заявка — з сумою.
