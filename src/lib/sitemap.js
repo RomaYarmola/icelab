@@ -31,6 +31,14 @@ import { nichePath } from "@/lib/nicheEngine";
 // коли реально міняється контент сторінки, — це і є сенс lastmod.
 const STATIC_LASTMOD = "2026-09-02";
 
+// Комерційні сторінки змінились 06.12.2026: нова ціна 80 грн/кг, опт від
+// 60 грн/кг, оренда бокса (PR #23) — головна, каталог, категорії, опт,
+// доставка, гео- й нішеві лендинги. Без свіжого lastmod Google переобходить
+// їх за старим графіком і довше показує в сніпетах і розмітці Product старі
+// ціни. Юридичні й довідкові сторінки тоді не мінялись — їм лишається
+// STATIC_LASTMOD. Наступна зміна цін або текстів цих сторінок = нова дата тут.
+const PRICES_LASTMOD = "2026-12-06";
+
 // Статичні сторінки (спільний шлях для обох мов).
 // /delivery і /basket сюди НЕ входять — вони noindex.
 const staticPaths = [
@@ -56,6 +64,25 @@ const staticPaths = [
   // Нішеві посадкові — лише live (чернетки noindex і в sitemap не йдуть).
   ...liveNiches().map((n) => nichePath(n.slug)),
 ];
+
+// Сторінки з цінами (див. PRICES_LASTMOD).
+const PRICE_PAGES = new Set([
+  "",
+  "/catalog",
+  "/payment-and-delivery",
+  "/opt",
+  ...CITY_SLUGS.map((s) => `/${s}`),
+  ...liveNiches().map((n) => nichePath(n.slug)),
+]);
+
+// Пізніша з двох дат (ISO-рядок чи Date); порожнє значення ігнорується.
+function laterDate(a, b) {
+  const ta = a ? new Date(a).getTime() : NaN;
+  const tb = b ? new Date(b).getTime() : NaN;
+  if (Number.isNaN(ta)) return b;
+  if (Number.isNaN(tb)) return a;
+  return ta >= tb ? a : b;
+}
 
 // Як часто реально змінюється контент — за типом сторінки.
 function changeFreqFor(path) {
@@ -107,6 +134,7 @@ export async function buildSitemapEntries(base) {
       ruPath: url(`/ru${path}`),
       priority: path === "" ? 1 : 0.8,
       changefreq: changeFreqFor(path),
+      lastmod: PRICE_PAGES.has(path) ? PRICES_LASTMOD : undefined,
     })
   );
 
@@ -117,6 +145,7 @@ export async function buildSitemapEntries(base) {
       ruPath: url(`/ru/catalog/c/${c.slug}`),
       priority: 0.9,
       changefreq: "weekly",
+      lastmod: PRICES_LASTMOD,
       images: c.image ? [abs(c.image)] : [],
     })
   );
@@ -128,7 +157,9 @@ export async function buildSitemapEntries(base) {
       ukPath: url(`/catalog/${p.slug}`),
       ruPath: url(`/ru/catalog/${p.slug}`),
       priority: 0.7,
-      lastmod: p.updatedAt,
+      // Ціну на сторінці товару рахує Price Settings, а не документ товару:
+      // 06.12 вона змінилась, хоча _updatedAt товару лишився липневим.
+      lastmod: laterDate(p.updatedAt, PRICES_LASTMOD),
       images: (p.images || []).map(abs),
     })
   );
