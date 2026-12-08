@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button, Modal, ModalContent } from "@nextui-org/react";
 import { Link } from "@/i18n/navigation";
 import useProductStore from "@/zustand/store/productStore";
-import { dryIceKg } from "@/lib/autoBoxes";
+import { dryIceKg, manualBoxCapacity } from "@/lib/autoBoxes";
 import { formatPrice } from "@/utils/pricing";
 
 // Блок «Додано автоматично» в кошику: термобокси під вагу сухого льоду.
@@ -30,7 +30,18 @@ export default function AutoBoxPanel({ compact = false }) {
 
   const lines = products.filter((p) => p.auto);
   const kg = dryIceKg(products);
-  if (!lines.length) return null;
+  // Місткість боксів, які клієнт поклав у кошик сам: на неї автобоксів менше.
+  const cap = manualBoxCapacity(products);
+  if (!lines.length) {
+    // Лід повністю вміщається у власні бокси клієнта: нічого не нав'язуємо,
+    // але пояснюємо, чому автоматичного бокса немає.
+    if (compact || !(kg > 0 && cap >= kg)) return null;
+    return (
+      <p className="mb-10 w-full rounded-xl border border-dashed border-commonBlue/30 bg-white px-5 l:px-16 py-4 not-italic font-e-ukraine font-thin text-commonBlue/80 text-sm md:text-[15px] leading-relaxed">
+        {t("autoBoxCovered", { kg, cap })}
+      </p>
+    );
+  }
 
   const rent = boxRental?.rent ?? 200;
   const deposit = boxRental?.deposit ?? 300;
@@ -160,6 +171,7 @@ export default function AutoBoxPanel({ compact = false }) {
         <>
           <p className="mt-2 not-italic font-e-ukraine font-thin text-commonBlue/80 text-sm md:text-[15px] leading-relaxed max-w-[62ch]">
             {t("autoBoxHint", { kg, count })}
+            {cap > 0 && ` ${t("autoBoxHintManual", { cap })}`}
           </p>
 
           <div

@@ -57,11 +57,15 @@ function Delivery() {
   const handlePickupChange = () => setIsPickup(!isPickup);
   // Клієнт прибрав наш бокс, бо приїде на самовивіз зі своїм, — одразу
   // вмикаємо самовивіз (після гідратації, щоб не розійтися з SSR).
-  const ownOption = useProductStore((state) => state.ownOption);
-  const boxMode = useProductStore((state) => state.boxMode);
+  // Дивимось на сам рядок у кошику, а не лише на boxMode: якщо лід уже
+  // вміщається в бокси, які клієнт додав сам, рядка немає, і самовивіз
+  // нав'язувати не можна.
+  const pickupWithOwnBox = products.some(
+    (p) => p.auto && p.boxMode === "own" && p.ownOption === "pickup"
+  );
   useEffect(() => {
-    if (boxMode === "own" && ownOption === "pickup") setIsPickup(true);
-  }, [boxMode, ownOption]);
+    if (pickupWithOwnBox) setIsPickup(true);
+  }, [pickupWithOwnBox]);
 
   const handleSubmit = () => {
     const errors = {

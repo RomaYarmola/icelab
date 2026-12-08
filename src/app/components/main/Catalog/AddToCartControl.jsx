@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import GradientButton from "@/app/components/common/GradientButton";
 import FlyToCart from "@/app/components/common/FlyToCart";
 import useProductStore from "@/zustand/store/productStore";
+import { manualBoxCapacity } from "@/lib/autoBoxes";
 
 const MAX_QTY = 99;
 
@@ -132,6 +133,9 @@ export default function AddToCartControl({ product, variant = "card" }) {
   // На сторінці сухого льоду під кнопкою пояснюємо, що бокс додасться сам
   // (сухий лід без термобокса не відправляємо) і що бокс можна орендувати.
   const isDryIce = /^sukhyi-lid-/.test(product.slug || "");
+  // Якщо клієнт уже поклав у кошик свій термобокс, не обіцяємо «бокс
+  // додасться сам»: кажемо, що його бокс враховано (див. lib/autoBoxes).
+  const ownBoxCap = isDryIce ? manualBoxCapacity(products) : 0;
   const control = (
     // Фіксована висота, щоб при зміні кнопка↔лічильник контент не «скакав».
     <div
@@ -208,7 +212,9 @@ export default function AddToCartControl({ product, variant = "card" }) {
     <div className="flex flex-col gap-2">
       {control}
       <p className="max-w-[240px] font-e-ukraine not-italic font-thin text-[12px] leading-snug text-commonBlue/80">
-        {t("boxAutoNote")}
+        {ownBoxCap > 0
+          ? t("boxAutoNoteHasBox", { cap: ownBoxCap })
+          : t("boxAutoNote")}
       </p>
     </div>
   );
