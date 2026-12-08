@@ -183,13 +183,15 @@ export default function AutoBoxPanel({ compact = false }) {
             {tab("buy", t("autoBoxBuy"))}
           </div>
 
-          <ul className="mt-4 grid gap-3">
+          {/* minmax(0,1fr): інакше рядок розтягується під найширше слово й
+              ціну і на телефоні вилазить за рамку блока. */}
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
             {lines.map((l) => (
               <li
                 key={`${l.boxMode}-${l.boxSize}`}
-                className="flex items-center gap-4 rounded-[10px] border border-commonBlue/20 p-3 md:p-4"
+                className="min-w-0 flex items-center gap-3 sm:gap-4 rounded-[10px] border border-commonBlue/20 p-3 md:p-4"
               >
-                <div className="w-[56px] h-[56px] md:w-[72px] md:h-[72px] shrink-0 overflow-hidden rounded-[8px] border border-commonBlue/20 p-2">
+                <div className="w-[44px] h-[44px] sm:w-[56px] sm:h-[56px] md:w-[72px] md:h-[72px] shrink-0 overflow-hidden rounded-[8px] border border-commonBlue/20 p-1.5 sm:p-2">
                   <Image
                     src="/images/products/box.png"
                     alt=""
@@ -199,7 +201,7 @@ export default function AutoBoxPanel({ compact = false }) {
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] md:text-[17px] font-bold leading-tight">
+                  <p className="text-[15px] md:text-[17px] font-bold leading-tight [overflow-wrap:anywhere]">
                     {t("autoBoxLine", { size: l.boxSize, count: l.quantity })}
                   </p>
                   <p className="not-italic font-e-ukraine font-thin text-[13px] md:text-[14px] mt-1 text-commonBlue/80">
@@ -207,8 +209,12 @@ export default function AutoBoxPanel({ compact = false }) {
                       ? t("autoBoxRentUnit", { rent, deposit })
                       : t("autoBoxBuyUnit", { price: formatPrice(l.unitPrice) })}
                   </p>
+                  {/* На телефоні ціна — під назвою, а не третьою колонкою. */}
+                  <p className="sm:hidden mt-1 text-[15px] font-medium whitespace-nowrap">
+                    {formatPrice(l.totalPrice)}&nbsp;грн
+                  </p>
                 </div>
-                <p className="shrink-0 text-[15px] md:text-[20px] font-medium whitespace-nowrap">
+                <p className="hidden sm:block shrink-0 text-[15px] md:text-[20px] font-medium whitespace-nowrap">
                   {formatPrice(l.totalPrice)}&nbsp;грн
                 </p>
               </li>
