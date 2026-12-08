@@ -16,11 +16,16 @@ import { track, trackLead } from "@/utils/analytics";
 // Перевикористовувана модалка заявки (ім'я / телефон / повідомлення → Telegram).
 // title — заголовок; context — необов'язковий рядок-контекст (напр. назва
 // товару), який додається у повідомлення менеджеру.
+// quickOrderProduct — назва товару, якщо це «Швидке замовлення»: таку заявку
+// отримує ще й CRM (див. lib/crm.js). quickOrderItem — той самий товар як
+// позиція замовлення.
 export default function RequestModal({
   isOpen,
   onOpenChange,
   title,
   context,
+  quickOrderProduct,
+  quickOrderItem,
 }) {
   const t = useTranslations("Modal");
   const tv = useTranslations("Validation");
@@ -74,6 +79,8 @@ export default function RequestModal({
         phone: phoneLink(form.phone),
         telegram: tgLink,
         comment: form.comment,
+        quickOrder: quickOrderProduct,
+        quickOrderItem,
       });
     } finally {
       // Знімаємо блок за будь-якого результату: після помилки клієнт має

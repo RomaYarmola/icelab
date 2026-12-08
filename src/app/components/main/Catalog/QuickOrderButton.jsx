@@ -3,6 +3,7 @@ import { useDisclosure } from "@nextui-org/react";
 import { useTranslations } from "next-intl";
 import RequestModal from "@/app/components/common/LazyRequestModal";
 import { formatPrice } from "@/utils/pricing";
+import { boxInfoOfLine, iceKgOfLine } from "@/lib/autoBoxes";
 
 // «Швидке замовлення» — друга кнопка в картці товару поруч із «У кошик».
 //
@@ -20,6 +21,22 @@ export default function QuickOrderButton({ product, tone = "dark", size = "sm" }
   const onDark = tone === "dark";
   const isLarge = size === "lg";
   const context = `${product.title} — ${formatPrice(product.price)} ${product.unit}`;
+  // Для CRM: одна упаковка цього товару. Лід і бокси CRM впізнає за iceKg і
+  // box, решту шукає у своєму довіднику товарів за назвою.
+  const line = {
+    type: "catalog",
+    slug: product.slug,
+    weight: product.weight,
+    quantity: 1,
+  };
+  const quickOrderItem = {
+    title: product.title,
+    quantity: 1,
+    unit: "шт",
+    price: product.price,
+    iceKg: iceKgOfLine(line) || undefined,
+    box: boxInfoOfLine(line),
+  };
 
   return (
     <>
@@ -45,6 +62,8 @@ export default function QuickOrderButton({ product, tone = "dark", size = "sm" }
         onOpenChange={onOpenChange}
         title={t("quickOrderTitle")}
         context={context}
+        quickOrderProduct={product.title}
+        quickOrderItem={quickOrderItem}
       />
     </>
   );

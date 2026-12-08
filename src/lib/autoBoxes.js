@@ -23,23 +23,41 @@ const DRY_ICE_SLUG = /^sukhyi-lid-.*?(\d+)kg$/;
 // каталозі). Решта товарів (апарат для чистки тощо) має вагу, але це не лід.
 const ICE_SLUG = /^(sukhyi|harchovyi|kharchovyi)-lid-/;
 
+/** Скільки кг сухого льоду в одному рядку кошика (0, якщо це не лід на вагу). */
+export function iceKgOfLine(p) {
+  if (p.auto) return 0;
+  const qty = Number(p.quantity) || 0;
+  // Калькулятор головної: quantity — це кілограми.
+  if (p.iceVariantEnglish === "dryIce") return qty;
+  if (p.type !== "catalog") return 0;
+  const slug = p.slug || "";
+  if (!ICE_SLUG.test(slug)) return 0;
+  const weight = Number(p.weight) || Number(DRY_ICE_SLUG.exec(slug)?.[1]) || 0;
+  return weight * qty;
+}
+
 /** Вага сухого льоду в кошику, яку треба упакувати в бокси (кг). */
 export function dryIceKg(products = []) {
-  let kg = 0;
-  for (const p of products) {
-    if (p.auto) continue;
-    const qty = Number(p.quantity) || 0;
-    if (p.iceVariantEnglish === "dryIce") {
-      // Калькулятор головної: quantity — це кілограми.
-      kg += qty;
-    } else if (p.type === "catalog") {
-      const slug = p.slug || "";
-      if (!ICE_SLUG.test(slug)) continue;
-      const weight = Number(p.weight) || Number(DRY_ICE_SLUG.exec(slug)?.[1]) || 0;
-      kg += weight * qty;
-    }
+  return products.reduce((kg, p) => kg + iceKgOfLine(p), 0);
+}
+
+/**
+ * Дані про бокс у рядку кошика для CRM (lib/crm.js): орендують, купують чи
+ * покупець зі своїм. undefined, якщо рядок не про бокс.
+ */
+export function boxInfoOfLine(p) {
+  if (p.auto) {
+    if (p.boxMode === "own") return { mode: "own" };
+    return { mode: p.boxMode, sizeKg: p.boxSize, rent: p.rent, deposit: p.deposit };
   }
-  return kg;
+  if (p.iceVariantEnglish === "iceBox") {
+    return { mode: "buy", sizeKg: parseInt(p.size, 10) || undefined };
+  }
+  if (p.type === "catalog" && BOX_ONLY.test(p.slug || "")) {
+    const sizeKg = Number(p.weight) || parseInt(/(\d+)kg/.exec(p.slug)?.[1], 10);
+    return { mode: "buy", sizeKg: sizeKg || undefined };
+  }
+  return undefined;
 }
 
 /** Місткість боксів, які клієнт додав у кошик сам (кг). */
